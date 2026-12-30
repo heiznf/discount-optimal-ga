@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="446.4pt" height="150.0pt" viewBox="0 0 446.4 150.0" role="img">
+<title>Asymptotic cost under polynomial horizons</title><desc>The limiting coefficient of (e minus 1) n log n equals one up to exponent one half, decreases linearly to zero at one, then remains zero.</desc>
+<g font-family="Arial,Liberation Sans,DejaVu Sans,sans-serif">
+<polyline points="42.5000,117.0000 45.5000,117.0000" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(40.0000 120.0000) rotate(0)" font-size="8.8" font-weight="400" text-anchor="end" fill="#162433">0</text>
+<polyline points="42.5000,91.5283 45.5000,91.5283" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(40.0000 94.5283) rotate(0)" font-size="8.8" font-weight="400" text-anchor="end" fill="#162433">0.25</text>
+<polyline points="45.5000,66.0566 432.0000,66.0566" fill="none" stroke="#D7DEE3" stroke-width="0.5" stroke-linejoin="round"/>
+<polyline points="42.5000,66.0566 45.5000,66.0566" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(40.0000 69.0566) rotate(0)" font-size="8.8" font-weight="400" text-anchor="end" fill="#162433">0.50</text>
+<polyline points="42.5000,40.5849 45.5000,40.5849" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(40.0000 43.5849) rotate(0)" font-size="8.8" font-weight="400" text-anchor="end" fill="#162433">0.75</text>
+<polyline points="45.5000,15.1132 432.0000,15.1132" fill="none" stroke="#D7DEE3" stroke-width="0.5" stroke-linejoin="round"/>
+<polyline points="42.5000,15.1132 45.5000,15.1132" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(40.0000 18.1132) rotate(0)" font-size="8.8" font-weight="400" text-anchor="end" fill="#162433">1.00</text>
+<polyline points="45.5000,117.0000 45.5000,120.0000" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(45.5000 130.0000) rotate(0)" font-size="8.8" font-weight="400" text-anchor="middle" fill="#162433">0</text>
+<polyline points="122.8000,117.0000 122.8000,120.0000" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(122.8000 130.0000) rotate(0)" font-size="8.8" font-weight="400" text-anchor="middle" fill="#162433">0.25</text>
+<polyline points="200.1000,117.0000 200.1000,120.0000" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(200.1000 130.0000) rotate(0)" font-size="8.8" font-weight="400" text-anchor="middle" fill="#162433">0.50</text>
+<polyline points="277.4000,117.0000 277.4000,120.0000" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(277.4000 130.0000) rotate(0)" font-size="8.8" font-weight="400" text-anchor="middle" fill="#162433">0.75</text>
+<polyline points="354.7000,117.0000 354.7000,120.0000" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(354.7000 130.0000) rotate(0)" font-size="8.8" font-weight="400" text-anchor="middle" fill="#162433">1.00</text>
+<polyline points="432.0000,117.0000 432.0000,120.0000" fill="none" stroke="#627383" stroke-width="0.6" stroke-linejoin="round"/>
+<text transform="translate(432.0000 130.0000) rotate(0)" font-size="8.8" font-weight="400" text-anchor="middle" fill="#162433">1.25</text>
+<polyline points="45.5000,9.0000 45.5000,117.0000 432.0000,117.0000" fill="none" stroke="#627383" stroke-width="0.65" stroke-linejoin="round"/>
+<text transform="translate(10.3000 63.0000) rotate(-90)" font-size="9.4" font-weight="400" text-anchor="middle" fill="#162433">Limiting coefficient</text>
+<text transform="translate(238.7500 145.0000) rotate(0)" font-size="9.5" font-weight="400" text-anchor="middle" fill="#162433">Horizon exponent α</text>
+<polyline points="200.1000,15.1132 200.1000,117.0000" fill="none" stroke="#83919B" stroke-width="0.75" stroke-linejoin="round" stroke-dasharray="2.3 2.2"/>
+<polyline points="354.7000,15.1132 354.7000,117.0000" fill="none" stroke="#83919B" stroke-width="0.75" stroke-linejoin="round" stroke-dasharray="2.3 2.2"/>
+<polyline points="45.5000,15.1132 200.1000,15.1132 354.7000,117.0000 432.0000,117.0000" fill="none" stroke="#006C70" stroke-width="1.95" stroke-linejoin="round"/>
+<circle cx="200.1000" cy="15.1132" r="3.1" fill="#233E5A" stroke="#FFFFFF" stroke-width="0.8"/>
+<circle cx="354.7000" cy="117.0000" r="3.1" fill="#233E5A" stroke="#FFFFFF" stroke-width="0.8"/>
+<text transform="translate(191.1000 38.0000) rotate(0)" font-size="9" font-weight="700" text-anchor="end" fill="#233E5A">Last-state switch</text>
+<text transform="translate(191.1000 50.0000) rotate(0)" font-size="9" font-weight="400" text-anchor="end" fill="#162433">H of order √n</text>
+<text transform="translate(283.5840 47.0000) rotate(0)" font-size="9.6" font-weight="700" text-anchor="middle" fill="#006C70">2(1 − α)</text>
+<text transform="translate(362.7000 82.0000) rotate(0)" font-size="9" font-weight="700" text-anchor="start" fill="#233E5A">Linear cost</text>
+<text transform="translate(362.7000 94.0000) rotate(0)" font-size="9" font-weight="400" text-anchor="start" fill="#162433">H of order n</text>
+</g></svg>
