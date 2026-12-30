@@ -1,0 +1,584 @@
+% English review manuscript. Build with pdfLaTeX and BibTeX, or latexmk -pdf main.tex.
+\documentclass[manuscript,review,anonymous,nonacm]{acmart}
+\acmJournal{TELO}
+\setcopyright{none}
+\settopmatter{printacmref=false,printfolios=true}
+\citestyle{acmnumeric}
+\newtheorem{costthm}{Theorem}
+\newtheorem{costcor}{Corollary}
+\newtheorem{costlem}{Lemma}
+\newtheorem{costprop}{Proposition}
+\begin{document}
+
+\title[Discount-Optimal Parameter Control on OneMax]{Discount-Optimal Parameter Control and Evaluation Complexity of the \texorpdfstring{$(1+(\lambda,\lambda))$}{(1+(lambda,lambda))} GA on OneMax}
+\author{Anonymous}
+
+\begin{abstract}
+Discounting rewards once per generation can turn a linear-time genetic search into a superlinear one, even when the controller maximizes its return exactly. We study an elitist variant of the $(1+(\lambda,\lambda))$ genetic algorithm on OneMax in which mutation lengths are conditioned to be positive. Each generation earns its fitness gain minus its evaluation cost. We measure performance by the total undiscounted number of evaluations until the optimum is reached. Let $n$ be the problem size and $H=(1-\gamma)^{-1}$ the discount horizon in generations. If the integer action set contains every power of two up to $\sqrt n$, the expected cost of any discount-optimal policy from a uniformly random initial string is
+\[
+(e-1)n\ln(n/D)+O(n),\qquad D=\min\{n,\max\{1,H^2/n\}\}.
+\]
+The remainder is uniform in the discount factor and the action set. The expected cost is therefore linear if and only if $H=\Omega(n)$. At distance one, however, the smallest action ceases to be uniquely optimal at a horizon of order $\sqrt n$. We derive the exact threshold and show how its leading constant depends on the action grid. For four finite instances, certified dynamic programming shows that increasing $\gamma$ from 0.99 to 0.995 changes the optimal action only at distance one. That single change removes 43.5\% to 85.1\% of the excess cost relative to the undiscounted optimum on the same grid.
+\end{abstract}
+
+\ccsdesc[500]{Theory of computation~Random search heuristics}
+\ccsdesc[300]{Computing methodologies~Reinforcement learning}
+\keywords{Dynamic algorithm configuration, genetic algorithms, discounted reward, runtime analysis, OneMax}
+\maketitle
+
+\section{Introduction}\label{sec:1}
+
+A parameter controller makes one decision per generation, but the decision determines how many fitness evaluations that generation consumes. A small population makes the current generation cheap. A larger one may reduce the number of generations still to come. Discounting future rewards per generation changes the balance between these two effects. Can discounting alone turn a linear-time search into a superlinear one, even when the controller solves its optimization problem exactly?
+
+On OneMax, the $(1+(\lambda,\lambda))$ genetic algorithm (GA) can attain linear expected evaluation cost by adapting its population size to the distance from the optimum~\cite{doerr2015design,doerr2015adjustment}. Nguyen et~al.~\cite{nguyen2026dac} observed a preference for small actions in learned controllers and investigated how the discount factor affects performance. Their experiments motivate a question about the objective itself. How many evaluations would a controller spend if it knew the transition probabilities and could optimize the discounted return without approximation error?
+
+Consider a 100-bit instance. Raising the discount factor from 0.99 to 0.995 changes the exact optimal action in just one of the 100 nonterminal states. The expected number of evaluations nonetheless falls from 678.05 to 593.68. The exceptional state has one incorrect bit left. Under either policy the probability of visiting this state is approximately 0.9950. This example suggests two questions. How far ahead must a controller look before it spends more to correct the final bit? How far ahead must it look to recover linear evaluation cost over the entire run?
+
+\textbf{Contributions.} We prove a uniform expansion of the evaluation cost for every initial distance and discount factor. The proof bounds the number of extra evaluations a discount-optimal policy spends in successive distance ranges and uses logarithmic drift~\cite{doerr2010drift} to account for the resulting waiting time. We then separate two horizon scales. The last state admits a sharp switching threshold of order $\sqrt n$, whereas linear cost from a random start requires a horizon of order $n$ or longer. We also give a sufficient condition for the smallest action to be uniquely optimal everywhere. Finally, we certify the optimal actions for four problem sizes and decompose the cost difference between two discount factors exactly.
+
+\section{Related Work}\label{sec:2}
+
+\subsection{Parameter control and runtime analysis}\label{sec:2.1}
+
+The mutation and biased crossover steps of the $(1+(\lambda,\lambda))$ GA allow it to discover beneficial flips in a large mutation and retain only a few of them~\cite{doerr2015design}. Doerr and Doerr~\cite{doerr2015adjustment} analyzed how self-adjustment can achieve linear expected runtime on OneMax. At $\lambda=1$, the distance process in our model coincides with that of the $(1+1)$ EA that resamples mutations of length zero. Vinokurov et~al.~\cite{vinokurov2019resampling} studied fixed-target runtimes for this algorithm. Our question concerns how much of its waiting time persists when the optimal controller already chooses larger populations at some distances.
+
+\subsection{Dynamic algorithm configuration on OneMax}\label{sec:2.2}
+
+Chen et~al.~\cite{chen2023dac} used elitism and symmetry to compute remaining costs by fitness level and numerically optimized over a real-valued parameter. Nguyen et~al.~\cite{nguyen2026dac,nguyen2025reward} studied how reward scaling, reward shifts, and discounting affect learned policies. Their subsequent work considers interpretable control of multiple parameters~\cite{nguyen2026interpretable}. We hold the integer action set fixed when comparing discounted and undiscounted optima. This isolates the cost of discounting from differences in the set of available parameters.
+
+\subsection{Planning and evaluation horizons}\label{sec:2.3}
+
+Jiang et~al.~\cite{jiang2015horizon} studied the choice of planning horizon under model error. Blackwell optimality concerns policy stability as the discount factor approaches one in a fixed decision process~\cite{grandclement2023blackwell}. Our transition law is known, the process stops at the optimum, and the problem size varies. Matching the optimal order of growth in evaluation cost need not require recovering every action of the undiscounted optimal policy.
+
+\section{Model and Objectives}\label{sec:3}
+
+\subsection{Search dynamics and accounting}\label{sec:3.1}
+
+Let $n\ge2$ and $f(x)=\sum_{i=1}^n x_i$ for $x\in\{0,1\}^n$. Write $d=n-f(x)$ for the Hamming distance of the current parent from the all-ones string. We write $m$ for the parameter usually denoted by $\lambda$. The action set $\mathcal M_n\subseteq\{1,\ldots,n\}$ contains 1. At every positive distance the controller selects an action $m$ and runs a full generation, with the genetic operators of~\cite{nguyen2026dac}.
+
+\begin{enumerate}
+\item \textbf{Mutation.} Draw $K$ from $\mathrm{Bin}(n,m/n)$ conditional on $K>0$. All $m$ mutants share this draw. Independently for each mutant, flip a uniformly random subset of $K$ distinct positions in $x$. Let $x^\star$ be a fittest mutant, breaking ties uniformly.
+\item \textbf{Crossover.} Generate $m$ independent offspring. At each position, independently copy the bit of $x^\star$ with probability $1/m$ and the bit of $x$ otherwise.
+\item \textbf{Selection and cost.} Retain a fittest individual among $x$, $x^\star$, and the crossover offspring. Charge one evaluation per mutant. Charge a crossover offspring only if it differs from both parents. Identical offspring still incur separate charges when eligible. Test for termination after the full generation and exclude the initial evaluation.
+\end{enumerate}
+
+Let $d'$ be the next distance, $C$ the realized evaluation cost, and $\Delta=d-d'\ge0$ the progress. Invariance under coordinate permutations implies that the joint law of $(d',C)$ depends only on $(d,m)$. Let $\mathbb E_m$ denote one-step expectation at a given distance, $g_m(d)=\mathbb E_m\Delta$, and $c_m=\mathbb E_m C$. Put $\omega_j=(1-j/n)^n$ and $q_m=1-\omega_m$. Conditional on $K$, a crossover offspring copies one of the parents with probability $(1-1/m)^K+(1/m)^K$. Substituting $s=1/m$ and $s=1-1/m$ into
+\[
+\mathbb E_m s^K=\frac{(1-m/n+ms/n)^n-\omega_m}{q_m}
+\]
+and adding the cost of mutation gives
+\begin{equation}\label{eq:1}
+c_m=m\,\frac{2-\omega_1-\omega_{m-1}}{q_m},\qquad
+c_1=1,\qquad m\le C\le2m .
+\end{equation}
+
+\subsection{Policy selection and evaluation}\label{sec:3.2}
+
+Let $\tau=\inf\{t\ge0:d_t=0\}$. There is no budget cutoff. Rewards and costs after absorption are zero. For $0\le\gamma\le1$, define
+\begin{equation}\label{eq:2}
+V_\gamma^\pi(d)=\mathbb E_d^\pi\sum_{t<\tau}\gamma^t(\Delta_t-C_t),
+\quad J^\pi(d)=\mathbb E_d^\pi\sum_{t<\tau}C_t .
+\end{equation}
+
+Write $V_\gamma=\sup_\pi V_\gamma^\pi$ and $J^*=\inf_\pi J^\pi$. Let $\pi_\gamma$ be any stationary policy attaining $V_\gamma$ at every state, allowing randomization among maximizing actions. Define $J_\gamma(d)=J^{\pi_\gamma}(d)$. Omitting the argument denotes expectation over $d_0\sim\mathrm{Bin}(n,1/2)$. Lemma~\ref{lemma:1} implies finite expected absorption time for every policy. Since $\sum_{t<\tau}\Delta_t=d_0$ on each trajectory, $V_1^\pi(d)=d-J^\pi(d)$ and $J_1=J^*$.
+
+\section{Evaluation Cost of a Discount-Optimal Policy}\label{sec:4}
+
+Write $\eta=1-\gamma$ and $H=1/\eta$, with $H=\infty$ at $\gamma=1$. We say that an action set satisfies the \textbf{coverage condition} if it contains $2^j$ for every integer $j$ with $1\le 2^j\le\sqrt n$. This ensures that an action within a factor of two of $\sqrt{n/d}$ is available at every positive distance.
+
+\begin{costthm}[Uniform cost expansion]\label{theorem:1}
+Assume coverage and let $D=\min\{n,\max\{1,H^2/n\}\}$. For some absolute constant $C_0$, every discount-optimal policy satisfies
+\begin{equation}\label{eq:3}
+\sup_{0\le d\le n}
+\left|J_\gamma(d)-(e-1)n\ln(1+d/D)\right|\le C_0 n .
+\end{equation}
+
+From a uniformly random initial string, $J^*=\Theta(n)$ and
+\begin{equation}\label{eq:4}
+J_\gamma=(e-1)n\ln(n/D)+O(n),\qquad
+0\le J_\gamma-J^*\le C_1 n^2/H .
+\end{equation}
+
+The constants $C_0,C_1$ and the remainder are uniform over discount factors, additional actions in $\mathcal M_n$, and tie-breaking among optimal actions.
+
+\end{costthm}
+
+Section~\ref{sec:6} gives the proof.
+
+\begin{costcor}\label{corollary:1}
+Under the coverage condition, $J_\gamma=\Theta(n)$ if and only if $H=\Omega(n)$. If $H/n\to\infty$, then $J_\gamma/J^*\to1$. If $H\le\sqrt n$, then $J_\gamma=(e-1)n\ln n+O(n)$.
+
+\end{costcor}
+
+\begin{proof}
+
+Combining \eqref{eq:4} with $J_\gamma\ge J^*=\Theta(n)$ gives $J_\gamma=\Theta(n[1+\ln(n/D)])$. Hence linear cost is equivalent to $D=\Omega(n)$. The two remaining claims follow directly from \eqref{eq:4}.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/horizon.pdf}
+\caption{Limit of $J_\gamma/[(e-1)n\ln n]$ for $H=n^\alpha$. It equals $2(1-\alpha)$ for $1/2<\alpha<1$. The first change in slope coincides with the horizon scale in Theorem~\ref{theorem:3}.}\label{fig:1}
+\Description{For horizon exponent alpha, the normalized limiting cost is constant at one up to one half, decreases linearly to zero at one, and stays at zero.}
+\end{figure}
+
+The disappearance of the $n\ln n$ term alone does not guarantee linear cost. For example, $H=n/\ln n$ gives $J_\gamma=2(e-1)n\ln\ln n+O(n)$. The normalized cost in Figure~\ref{fig:1} then tends to zero even though the expected cost grows superlinearly. In the proof, $D$ separates two contributions to the cost. We do not assume that the optimal action changes at distance $D$.
+
+\section{When Is the Smallest Action Optimal?}\label{sec:5}
+
+\begin{costthm}[Strict optimality at every state]\label{theorem:2}
+If $1\in\mathcal M_n$ and $n(1-\gamma)^2\ge100$, then action 1 is the unique discount-optimal action at every distance $1\le d\le n$.
+
+\end{costthm}
+
+Appendix~\ref{app:A} proves that the immediate loss from choosing a larger action exceeds the largest possible gain in continuation value under this condition. The constant is conservative. At $\gamma=0.99$ the theorem applies for $n\ge10^6$. We analyze smaller instances by direct computation in Section~\ref{sec:7}. At distance one, we can locate the threshold exactly.
+
+\subsection{The last nonterminal state}\label{sec:5.1}
+
+Let $s_m=\Pr_m(d'=0\mid d=1)$. At distance one, any unsuccessful generation returns the process to the same state. If we always choose $m$ there, the expected remaining cost $j_m$ and discounted value $v_m$ are
+\begin{equation}\label{eq:5}
+j_m=c_m/s_m,\qquad v_m=(s_m-c_m)/(\eta+\gamma s_m).
+\end{equation}
+
+These identities follow by conditioning on one step, even when cost and success are dependent. The maximum of the $v_m$ satisfies every Bellman inequality, with equality for a maximizing action. Thus $V_\gamma(1)=\max_m v_m$. Cross-multiplication gives the strict comparison
+\[
+v_m>v_1\quad\Longleftrightarrow\quad s_m-c_ms_1>\eta(1-s_1)(c_m-1).
+\]
+
+\subsection{Dependence on the action grid}\label{sec:5.2}
+
+\begin{costthm}[Last-state threshold]\label{theorem:3}
+Suppose that, for all sufficiently large $n$, the action set contains an $m_n$ with $c_-\sqrt n\le m_n\le c_+\sqrt n$ for fixed $0<c_-<c_+$. Then, for all sufficiently large $n$, there is a unique threshold $H_{\mathrm{last}}$ at distance one. Action 1 is uniquely optimal below the threshold, ties with at least one larger action at the threshold, and is strictly suboptimal above it. With $[x]_+=\max(x,0)$, the threshold satisfies
+\begin{equation}\label{eq:6}
+\frac1{H_{\mathrm{last}}}=
+\max_{m\in\mathcal M_n,\ m>1}
+\frac{[s_m-c_ms_1]_+}{(1-s_1)(c_m-1)} .
+\end{equation}
+
+Let $\psi(x)=(1-e^{-x^2})/x$, $A_0=2-e^{-1}$, and $B_0=1-\exp(-1/e)$. Then
+\begin{equation}\label{eq:7}
+\frac{H_{\mathrm{last}}}{\sqrt n}
+=\frac{A_0}{B_0\max_{m\in\mathcal M_n,\ m>1}\psi(m/\sqrt n)}+o(1).
+\end{equation}
+
+\end{costthm}
+
+\begin{proof} Given $K=k$, at least one mutant flips the only incorrect bit with probability $1-(1-k/n)^m$. In that event the best mutant also flips it. If $k=1$, this mutant is optimal. Otherwise, crossover must retain the beneficial flip and discard all $k-1$ detrimental flips. For $m\ge2$ this gives
+\begin{equation}\label{eq:8}
+\begin{aligned}
+s_m&=\mathbb E_m\!\left[(1-(1-K/n)^m)b_m(K)\right],\\
+b_m(k)&=\begin{cases}
+1,&k=1,\\
+1-[1-m^{-1}(1-m^{-1})^{k-1}]^m,&k\ge2 .
+\end{cases}
+\end{aligned}
+\end{equation}
+
+Take any sequence with $m/\sqrt n\to x\in(0,\infty)$. Before conditioning, the mutation length has mean $m$ and variance at most $m$. As $q_m\to1$, we have $K/m\to1$ in probability. The two factors in \eqref{eq:8} converge in probability to $1-e^{-x^2}$ and $B_0$, respectively. Both are bounded. For action 1, the conditional probability of flipping exactly one bit is $a_n=(1-1/n)^{n-1}/q_1$. Using \eqref{eq:1} yields
+\[
+s_m\to B_0(1-e^{-x^2}),\quad c_m/m\to A_0,\quad
+s_1=a_n/n,\quad c_ms_1\to0 .
+\]
+
+Write $R_{n,m}$ for $\sqrt n$ times the expression maximized in \eqref{eq:6}. To reach the target, some mutant must flip the incorrect bit. A union bound gives $s_m\le\min\{1,m^2/(nq_m)\}$. Since $c_m-1\ge m/2$ for $m\ge2$, it follows that $R_{n,m}=O(\min\{x_m,1/x_m\})$ with $x_m=m/\sqrt n$. The same bound holds for $\psi(x_m)$. We claim that
+\begin{equation}\label{eq:9}
+\max_{2\le m\le n}\left|R_{n,m}-(B_0/A_0)\psi(m/\sqrt n)\right|\longrightarrow0 .
+\end{equation}
+
+Otherwise there would be a sequence of actions with error bounded away from zero. Pass to a subsequence along which $x_m$ converges in $[0,\infty]$. An interior limit contradicts the probability limits above. Either endpoint contradicts the bound on the two tails.
+
+By assumption some available $x_m$ stays in a compact subinterval of $(0,\infty)$. By \eqref{eq:9}, $\max_{m\in\mathcal M_n,\ m>1}R_{n,m}$ is bounded above and bounded away from zero. The right-hand side of \eqref{eq:6} thus lies strictly between zero and one for all sufficiently large $n$. The comparison in Section~\ref{sec:5.1} proves the threshold claim. Taking reciprocals after maximization gives \eqref{eq:7}.
+\end{proof}
+
+\begin{costcor}\label{corollary:2}
+With all integer actions available, $H_{\mathrm{last}}/\sqrt n\to8.30895\ldots$. On the dyadic grid $\{1,2,4,\ldots\}\cap[1,n)$, the ratio does not converge.
+
+\end{costcor}
+
+\begin{proof}
+
+Differentiation shows that $\psi$ increases up to the unique positive root $x_*=1.120906\ldots$ of $e^{x^2}=1+2x^2$ and decreases thereafter. The full integer grid can approximate $x_*$ after rescaling. On the dyadic grid, when $n=4^j$, the candidates bracketing $x_*$ satisfy $\psi(1)>\psi(2)$. When $n=2\cdot4^j$, they satisfy $\psi(1/\sqrt2)<\psi(\sqrt2)$. The respective subsequential limits are
+\[
+\frac{A_0}{B_0\psi(1)}=8.38850\ldots,\qquad
+\frac{A_0}{B_0\psi(\sqrt2)}=8.67264\ldots.
+\]
+
+The two limits are distinct.
+\end{proof}
+
+Table~\ref{tab:1} illustrates the two limits. Even at $j=12$, the two normalized thresholds differ by about 0.28. The difference arises because rescaling the dyadic grid by $\sqrt n$ leaves different actions near the maximizer of $\psi$.
+
+\begin{table}[htbp]
+\caption{Normalized last-state threshold $H_{\mathrm{last}}/\sqrt n$ on the dyadic grid. The finite values use double-precision summation in \eqref{eq:6} and \eqref{eq:8} at distance one only. The limits follow from Corollary~\ref{corollary:2}.}\label{tab:1}
+\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Size & $j=4$ & $j=6$ & $j=8$ & $j=10$ & $j=12$ & Limit \\
+\midrule
+$4^j$ & 11.216 & 8.940 & 8.519 & 8.421 & 8.397 & 8.389 \\
+$2\cdot4^j$ & 10.691 & 9.097 & 8.775 & 8.698 & 8.679 & 8.673 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{Proof of the Uniform Cost Expansion}\label{sec:6}
+
+\subsection{One-generation progress}\label{sec:6.1}
+
+Put $z=d/n$, $\kappa=1/(e-1)$, and $b=(c_m-1)\sqrt z$. The variable $b$ measures how much progress the extra evaluations in a generation can contribute at distance $d$.
+
+\begin{costlem}\label{lemma:1}
+There are absolute constants $a,A>0$ such that, for every positive distance and every action,
+\begin{equation}\label{eq:10}
+\begin{gathered}
+az\le g_m(d)\le A c_m\sqrt z,\qquad
+\mathbb E_m\Delta^2\le A(z+b^2),\\
+|g_m(d)-\kappa z|\le A(z^2+b).
+\end{gathered}
+\end{equation}
+
+Under the coverage condition, set $\widehat m=2^{\lfloor\log_2(1/\sqrt z)\rfloor}$. The probability $\Pr_{\widehat m}(\Delta\ge1)$ is bounded below by a positive absolute constant. In particular, $g_{\widehat m}(d)\ge a_1 c_{\widehat m}\sqrt z$ for an absolute constant $a_1>0$.
+
+\end{costlem}
+
+\begin{proof}
+
+For $m=1$, the event $K=1$ alone gives $g_1\ge a_n z\ge z/e$. For $m\ge2$, Markov's inequality gives $\Pr_m(K\le2m)\ge1-1/(2q_m)$. Conditional on such a length, the first mutant hits at least one incorrect bit with probability at least $z$. Since all mutants flip the same number of bits, the best mutant must then hit at least one as well. Fix one of its beneficial flips. A crossover offspring keeps just this flip with probability at least $(1-1/m)^{2m}/m\ge1/(16m)$. The probability of success in $m$ independent trials is at least $1-e^{-1/16}$. Multiplication gives the lower bound.
+
+To bound the second moment, temporarily allow $K=0$. The number $Y_i$ of incorrect positions flipped by mutant $i$ has marginal distribution $\mathrm{Bin}(d,m/n)$. The common mutation length induces dependence, but the deterministic inequality
+\[
+\Delta\le\max_iY_i\le mz+\sqrt{\sum_{i=1}^m(Y_i-mz)^2}
+\]
+does not require independence. Squaring, taking expectations, and conditioning again on $K>0$ yields
+\[
+\mathbb E_m\Delta^2\le[2(mz)^2+2m^2z]/q_m\le4m^2z/q_m .
+\]
+
+For $m\ge2$, we have $b\ge m\sqrt z/2\ge z$. Cauchy--Schwarz gives $g_m=O(b)$, proving the remaining bounds in \eqref{eq:10} for these actions. For $m=1$ and $K\ge2$, positive progress requires at least two beneficial flips. The expected contribution is at most $\mathbb E[Y_1(Y_1-1)]/q_1=O(z^2)$, where the expectation uses the unconditioned law. Since $a_n=\kappa+O(1/n)$ and $z\ge1/n$, we obtain $g_1=\kappa z+O(z^2)$.
+
+Finally let $m=\widehat m$. If $m=1$, then $z>1/4$. Otherwise apply the one-sided Chebyshev inequality to both tails of the unconditioned mutation length. The interval excludes zero, so conditioning can only increase its probability. Thus
+\[
+\Pr_m(m/2\le K\le3m)\ge 1-\frac{4}{4+m}-\frac{1}{1+4m}\ge\frac{2}{9}.
+\]
+
+For such $K$, one mutant misses all incorrect bits with probability at most $(1-z)^K$. Since $m>1/(2\sqrt z)$, the chance of at least one hit is at least $1-(1-z)^{mK}\ge1-e^{-1/8}$. With $K\le3m$, the same crossover argument gives a success probability of at least $1-e^{-1/64}$ conditional on a hit. The claim follows from $c_m\sqrt z\le2$.
+\end{proof}
+
+\subsection{Optimal cost from an arbitrary distance}\label{sec:6.2}
+
+\textbf{Proof of Theorem~\ref{theorem:1}.} We first bound the undiscounted optimum. Define $T(d)=\sqrt{nd}$. For $d>0$, elitist selection ensures $0\le d'\le d$, so rationalizing the difference gives
+\begin{equation}\label{eq:11}
+\frac{\Delta}{2\sqrt z}\le
+T(d)-T(d')=\frac{\sqrt n\,\Delta}{\sqrt d+\sqrt{d'}}
+\le\frac{\Delta}{\sqrt z}.
+\end{equation}
+
+By Lemma~\ref{lemma:1} the expected progress at each nonterminal state is at least $a/n$. Summing the progress up to $\tau\wedge k$ and letting $k\to\infty$ gives $\mathbb E_d^\pi\tau\le nd/a$ for every policy, including history-dependent ones. Since a generation costs at most $2n$, all expected costs are finite.
+
+The expected right-hand side of \eqref{eq:11} is at most $A c_m$. Summation up to absorption shows that every policy costs at least $T(d)/A$ in expectation. Conversely, choosing $\widehat m$ at each step makes the expected left-hand side at least $a_1c_{\widehat m}/2$. Hence $J^*(d)=\Theta(T(d))$. A uniform random start satisfies $d_0\ge n/4$ with probability tending to one, which gives $J^*=\Theta(n)$.
+
+Two occupation bounds will also be useful. By $g_m(d)\ge az$ and the lower bound in \eqref{eq:11}, the expected decreases in $d$ and $T(d)$ are at least $ad/n$ and $aT(d)/(2n)$, respectively. Summing these inequalities yields
+\begin{equation}\label{eq:12}
+\mathbb E_d^\pi\sum_{t<\tau}d_t\le nd/a,\qquad
+\mathbb E_d^\pi\sum_{t<\tau}T(d_t)\le 2nT(d)/a .
+\end{equation}
+
+\subsection{Excess cost at long horizons}\label{sec:6.3}
+
+Write $V=V_\gamma$ and $U(d)=d-V(d)$. Summing the discounted progress by parts gives
+\begin{equation}\label{eq:13}
+U(d)=\inf_\pi\mathbb E_d^\pi\sum_{t<\tau}\gamma^t
+\big(C_t+\eta d_{t+1}\big).
+\end{equation}
+
+Evaluate the right-hand side under an undiscounted optimal policy. Since $d_{t+1}\le d$ along every trajectory, we obtain $0\le U(d)\le J^*(d)+d$, and hence $|V(d)|=O(T(d))$. Alternatively, applying \eqref{eq:12} gives $U(d)\le J^*(d)+\eta nd/a$.
+
+Now sum the Bellman equalities for $\pi_\gamma$ with unit weight on every generation. The total progress is $d$. Consecutive value terms cancel except for the factor $1-\gamma$ multiplying each subsequent value. Consequently,
+\[
+J_\gamma(d)=U(d)-\eta\mathbb E_d^{\pi_\gamma}\sum_{t<\tau}V(d_{t+1}).
+\]
+
+Using \eqref{eq:12}, $|V|=O(T)$, and $d\le T(d)$ gives
+\begin{equation}\label{eq:14}
+0\le J_\gamma(d)-J^*(d)\le C_1(n/H)\,T(d).
+\end{equation}
+
+Averaging proves the second bound in \eqref{eq:4}. For $H\ge n$, we have $D=n$ and both terms inside the absolute value in \eqref{eq:3} are $O(n)$ uniformly in $d$. It remains to consider $H\le n$.
+
+\subsection{Extra evaluations over successive distance ranges}\label{sec:6.4}
+
+Fix an initial distance $d$. All expectations in this subsection are under $\pi_\gamma$. Let $c_t=c_{m_t}$. Every generation costs at least one evaluation. The key step is to bound what the controller spends beyond this minimum. Since always choosing action 1 guarantees $V(d)\ge-H$, we have $1+\eta V(d_{t+1})\ge0$. The identity in Section~\ref{sec:6.3} now gives
+\begin{equation}\label{eq:15}
+\begin{aligned}
+\mathbb E_d\sum_{t<\tau}(c_t-1)
+&=J_\gamma(d)-\mathbb E_d\tau\\
+&=d-V(d)-\mathbb E_d\sum_{t<\tau}\big[1+\eta V(d_{t+1})\big]\le d+H .
+\end{aligned}
+\end{equation}
+
+We also need a bound on individual actions. Action 1 has expected reward at most $1/q_1-1<0.6$. For $m\ge2$, the bound $g_m(d)\le\mathbb E_m K=m/q_m$ and \eqref{eq:1} imply $g_m(d)-c_m\le-(1-2/e)m$. Thus $V(d)\le0.6H$. If $m\ge2$ is optimal at any distance $d$, then
+\[
+-H\le V(d)\le-(1-2/e)m+0.6\gamma H .
+\]
+
+It follows that every action used by $\pi_\gamma$ satisfies $m\le7H$ and $c_m\le14H$.
+
+Let $\sigma=\inf\{t:d_t\le D\}$. If $D>1$, then $D=H^2/n$ and $T(d_\sigma)\le H$. By \eqref{eq:14}, the expected remaining cost is $O(n)$. If $D=1$, the expected number of generations from distance one is at most $n/a$. Equation \eqref{eq:15} again gives $O(n)$ expected cost. The expected extra expenditure before $\sigma$ is at most $n+H$ by \eqref{eq:15}. Combining these estimates gives
+\begin{equation}\label{eq:16}
+J_\gamma(d)=\mathbb E_d\sigma+O(n).
+\end{equation}
+
+For $j=1,\ldots,\lceil\log_2(n/D)\rceil$, set $r_j=2^jD$ and $I_j=(r_j/2,r_j]$. Since the distance never increases, the process either skips $I_j$ or visits it in one consecutive block. Each visit has expected progress at least $ar_j/(2n)$, and the total progress in the block is at most $r_j$. The expected number of visits is therefore at most $2n/a$.
+
+Condition on the distance at the first entrance into $I_j$. By the strong Markov property and \eqref{eq:15}, the expected extra expenditure from that time onward is at most $r_j+H$. The same upper bound applies to the block alone, since every extra cost is nonnegative. Skipped blocks contribute zero. Thus
+\begin{equation}\label{eq:17}
+\mathbb E_d\sum_{t<\sigma}\frac{c_t-1}{T(d_t)}
+\le \sum_j\frac{\sqrt 2(r_j+H)}{\sqrt{nr_j}}=O(1).
+\end{equation}
+
+The sum of the terms proportional to $\sqrt{r_j/n}$ is bounded because $r_j\le2n$. The other geometric sum is $O(H/\sqrt{nD})=O(1)$. This explains the choice of $D$. For $H>\sqrt n$, choosing $D=H^2/n$ both bounds the latter sum and keeps the remaining cost in \eqref{eq:14} linear. For shorter horizons the smallest positive distance suffices.
+
+\subsection{Logarithmic drift and the leading coefficient}\label{sec:6.5}
+
+We now estimate how many generations elapse before the process reaches distance $D$ or less. Use the potential $L(d)=\ln(1+d/D)$. The offset keeps the potential drop finite even if a single step reaches the optimum. For $d>D$, put $v=\Delta/(d+D)$. Then $L(d)-L(d')=-\ln(1-v)$ and
+\begin{equation}\label{eq:18}
+0\le-\ln(1-v)-v\le(2+4L(d))v^2 .
+\end{equation}
+
+For $v\le1/2$ this follows from the power series of the logarithm. For $v>1/2$, use $-\ln(1-v)\le L(d)$ and $4v^2>1$.
+
+Recall $b=(c_m-1)\sqrt{d/n}$. For any action used by the optimal policy, Section~\ref{sec:6.4} gives
+\[
+\frac b d=\frac{c_m-1}{T(d)}\le\frac{14H}{\sqrt{nd}}
+\le14\sqrt{D/d}.
+\]
+
+The function $(1+\ln(1+x))/\sqrt x$ is bounded on $[1,\infty)$. It follows that $(1+L(d))b/d=O(1)$. Applying the first and second moment bounds in \eqref{eq:10} to \eqref{eq:18} now yields
+\begin{equation}\label{eq:19}
+\begin{aligned}
+\left|\mathbb E_m[L(d)-L(d')]-\frac{\kappa}{n}\right|
+&\le\left|\frac{g_m(d)}{d+D}-\frac{\kappa}{n}\right|
+ +\frac{(2+4L(d))\mathbb E_m\Delta^2}{(d+D)^2}\\[3pt]
+&\le B\left[\frac1n\left(\frac dn+\frac Dd+
+ \frac{1+L(d)}d\right)+\frac{c_m-1}{T(d)}\right].
+\end{aligned}
+\end{equation}
+
+Here $B$ is an absolute constant. In the first-order term, replacing $g_m(d)$ by $\kappa d/n$ costs $O(d/n^2+b/d)$. The offset $D$ in the denominator adds $O(D/(nd))$. In the second-order term, the preceding bound absorbs $(1+L(d))b^2/d^2$ into $O(b/d)$.
+
+Sum \eqref{eq:19} in expectation over $t<\sigma$. Equation \eqref{eq:17} bounds the contribution of the final term. For the remaining terms use $L(d)\le(j+1)\ln 2$ on $I_j$ and the $O(n)$ bound on expected visits to each block. Their total contribution is at most an absolute constant times
+\[
+\sum_j\left(\frac{r_j}{n}+\frac D{r_j}+\frac{1+j}{r_j}\right)=O(1).
+\]
+
+Telescoping the potential gives $\kappa\mathbb E_d\sigma/n=L(d)-\mathbb E_d L(d_\sigma)+O(1)$ uniformly in the initial distance. Since $L(d_\sigma)\le\ln 2$ and $1/\kappa=e-1$, equation \eqref{eq:16} proves \eqref{eq:3}. For a uniform random start, $\Pr(d_0<n/4)\le4/n$ and $d_0\le n$ imply $\mathbb E L(d_0)=\ln(n/D)+O(1)$. This proves \eqref{eq:4}.\qed
+
+The factor $e-1$ comes from the probability that action 1 flips exactly one bit after conditioning on a nonzero mutation. Equation \eqref{eq:17} bounds the cumulative correction to logarithmic progress from larger actions by a constant. This is why the same coefficient can persist even after some optimal actions have changed.
+
+\section{Optimal Policies and Costs on Finite Instances}\label{sec:7}
+
+\subsection{Computing the transition kernel}\label{sec:7.1}
+
+We consider $n\in\{50,100,200,300\}$ and $\mathcal M_n=\{2^j:j\in\mathbb Z,\ 1\le 2^j<n\}$. Write $P_m(d,g)=\Pr_m(\Delta=g\mid d)$ and $s_m(d)=1-P_m(d,0)$. At distance one, $s_m(1)=s_m$ as defined in Section~\ref{sec:5.1}.
+
+Condition first on $K=k$. The number $Y$ of incorrect bits hit by one mutant is hypergeometric. All mutants flip the same number of bits, so the fittest mutant has the maximum number $h$ of hits among $m$ conditionally independent draws. Consequently,
+\[
+\Pr(Y=i\mid k)=\frac{\binom di\binom{n-d}{k-i}}{\binom nk},
+\qquad
+\Pr(h\le i\mid k)=\Pr(Y\le i\mid k)^m .
+\]
+
+Given $(k,h)$, crossover offspring $i$ retains independent numbers of beneficial and detrimental flips, $X_i\sim\mathrm{Bin}(h,1/m)$ and $Z_i\sim\mathrm{Bin}(k-h,1/m)$, respectively. Including the parent and the best mutant gives the generation's progress
+\begin{equation}\label{eq:20}
+\Delta=\max\{0,2h-k,\max_{1\le i\le m}(X_i-Z_i)\}.
+\end{equation}
+
+Raise the conditional cumulative distribution of $X_i-Z_i$ to the $m$th power, apply the lower bound $\max(0,2h-k)$, and average over $h$ and $k$. Mixing over $K$ after computing the conditional maxima preserves the dependence between mutants induced by their shared mutation length.
+
+\subsection{Solving one objective and evaluating the other}\label{sec:7.2}
+
+Since distance cannot increase, we can eliminate the self-loop at each distance and solve in ascending order from $V_\gamma(0)=0$. At a given $d$, the Bellman inequalities give one lower bound on the value for each action. At least one bound is tight, so
+\begin{equation}\label{eq:21}
+V_\gamma(d)=\max_{m\in\mathcal M_n}
+\frac{\sum_{g=1}^d P_m(d,g)\,[g+\gamma V_\gamma(d-g)]-c_m}
+{1-\gamma+\gamma s_m(d)} .
+\end{equation}
+
+For any deterministic policy $\mu$, set $m=\mu(d)$ and evaluate its undiscounted cost in the same order,
+\begin{equation}\label{eq:22}
+J^\mu(d)=\frac{c_m+\sum_{g=1}^dP_m(d,g)J^\mu(d-g)}{s_m(d)},
+\qquad J^\mu(0)=0 .
+\end{equation}
+
+We apply \eqref{eq:22} to the actions chosen by \eqref{eq:21}, then weight each initial distance by $\binom nd/2^n$. Table~\ref{tab:2} reports the resulting costs. We use the same transition kernel and accounting rule throughout. An independent integer implementation bounds numerical error as described in Appendix~\ref{app:B}.
+
+\begin{table}[htbp]
+\caption{Expected evaluations divided by $n$ for the discount-optimal policy from a uniform random start. The last column is the minimum cost on the same action grid.}\label{tab:2}
+\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+$n$ & $\gamma=0.99$ & $\gamma=0.995$ & $\gamma=0.9998$ & $\gamma=1$ \\
+\midrule
+50 & 5.636 & 5.040 & 4.936 & 4.935 \\
+100 & 6.781 & 5.937 & 5.399 & 5.397 \\
+200 & 7.944 & 6.802 & 5.673 & 5.655 \\
+300 & 8.630 & 7.398 & 5.847 & 5.801 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Attributing the savings to a single state}\label{sec:7.3}
+
+\begin{costprop}[Finite instances]\label{proposition:1}
+For each size in Table~\ref{tab:2}, action 1 is uniquely optimal at every positive distance when $\gamma=0.99$. At $\gamma=0.995$, action 1 remains uniquely optimal for every $d\ge2$. At $d=1$ the unique optimal actions are $8,8,16,16$, respectively, in increasing order of $n$.
+
+\end{costprop}
+
+Appendix~\ref{app:B} gives the integer bounds establishing strict optimality. By Proposition~\ref{proposition:1}, we can couple the two policies using identical random choices until the first visit to distance one. Let $p_{\mathrm{hit}}$ denote the probability of such a visit, and let $m_+$ be the new action there. Runs that reach zero directly incur the same cost under both policies. On the remaining runs, the strong Markov property gives the exact decomposition
+\begin{equation}\label{eq:23}
+J_{0.99}-J_{0.995}=p_{\mathrm{hit}}\,(j_1-j_{m_+}).
+\end{equation}
+
+\begin{table}[htbp]
+\caption{Contribution of the change at distance one. Savings are in evaluations. The last column divides the savings by $J_{0.99}-J_1$, the excess over the undiscounted optimum.}\label{tab:3}
+\centering
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+$n$ & $m_+$ & $p_{\mathrm{hit}}$ & $j_1$ & $j_{m_+}$ & Savings & Share \\
+\midrule
+50 & 8 & 0.9901 & 85.55 & 55.45 & 29.80 & 85.1\% \\
+100 & 8 & 0.9950 & 171.47 & 86.67 & 84.38 & 61.0\% \\
+200 & 16 & 0.9975 & 343.30 & 114.35 & 228.37 & 49.9\% \\
+300 & 16 & 0.9983 & 515.13 & 144.86 & 369.65 & 43.5\% \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Equation \eqref{eq:6} gives last-state threshold discount factors of approximately 0.993049, 0.993785, 0.993918, and 0.994831. All four fall between the two discount factors in Proposition~\ref{proposition:1}. The calculation at distance one says nothing about which state changes first. We check every other distance separately using \eqref{eq:21}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/last-state.pdf}
+\caption{Discounted values at distance one for $n=100$ from \eqref{eq:5}. The filled circles mark the two discount factors in Proposition~\ref{proposition:1}. The curves cross at $H_{\mathrm{last}}\approx160.90$ generations.}\label{fig:2}
+\Description{The discounted returns for actions one and eight at distance one intersect near a discount of 0.993785. The preferred action changes from one to eight.}
+\end{figure}
+
+For $n=100$, actions 1 and 8 have one-generation success probabilities of $0.5832\%$ and $15.0793\%$, with mean costs of 1 and 13.0692 evaluations. At $\gamma=0.99$, their discounted values are $-63.03$ and $-81.10$. The controller strictly prefers action 1 even though action 8 would save about 84.80 evaluations from this state. Weighting by the probability of reaching it gives the overall saving of 84.38 evaluations.
+
+\section{Discussion}\label{sec:8}
+
+\subsection{Separating the cost of discounting from policy learning}\label{sec:8.1}
+
+Let $\mu$ be a learned policy evaluated under the same search dynamics. Its excess cost admits the decomposition
+\begin{equation}\label{eq:24}
+J^\mu-J^*
+=(J_\gamma-J^*)+
+\mathbb E^\mu\sum_{t<\tau}
+\big[C_t+J_\gamma(d_{t+1})-J_\gamma(d_t)\big].
+\end{equation}
+
+This follows by telescoping the value differences up to absorption. The first term measures the cost of exactly optimizing the discounted objective. Theorem~\ref{theorem:1} describes how it scales with problem size. The second term measures the effect, in evaluation counts, of departing from the discount-optimal policy. It can have either sign.
+
+For example, take the optimal policy at $\gamma=0.99$ and replace its action at distance one by $m_+$ from Table~\ref{tab:3}. Both its discounted value and its actual cost decrease strictly. Thus a learned controller can outperform the exact discounted solution in evaluation count precisely because it deviates from that solution. Comparisons based on evaluation count alone cannot establish how accurately a learner optimized its reward.
+
+Nguyen et~al.~\cite{nguyen2026dac} reported different empirical responses to increasing the discount factor for DDQN and PPO under the base reward. Their training protocol imposed a cutoff of $0.8n^2$ per episode and selected policies during training. We solve the uncapped problem and do not retrain either network. Our results identify a loss that can persist even with exact optimization. They do not establish how much of the difference between the two learners is attributable to discounting.
+
+\subsection{Implications for choosing a horizon}\label{sec:8.2}
+
+Starting from a policy that uses action 1 at distance one, changing the action only there can save at most $j_1=n/a_n=O(n)$ evaluations, even if every run visits that state. For each fixed $\gamma<1$, Theorem~\ref{theorem:2} guarantees this baseline behavior for sufficiently large $n$. A change at the last state can therefore explain a large share of the finite-instance loss while leaving the $n\ln n$ term intact.
+
+For the model in Section~\ref{sec:3}, taking $1-\gamma=c/n$ with any fixed $c>0$ and sufficiently large $n$ suffices for linear expected cost. The stronger choice $1-\gamma=o(1/n)$ guarantees $J_\gamma/J^*\to1$ by Theorem~\ref{theorem:1}. We establish only sufficiency for this latter guarantee. These conclusions concern exact policies. They leave open how a longer horizon affects sample requirements and training stability. If discounting is applied per evaluation, the weight of the next generation depends on the realized cost of the current action, and the argument leading to \eqref{eq:15} no longer applies directly.
+
+\section{Conclusion}\label{sec:9}
+
+A horizon of order $\sqrt n$ can make a larger population worthwhile for correcting the last bit. Linear expected cost from a uniformly random start requires a horizon of at least order $n$. The difference arises because the controller must reduce waiting times across many distance ranges. Bounding its extra evaluations in each range yields the leading cost term without requiring a full characterization of the optimal policy.
+
+\section*{Data and Code Availability}
+
+The supplementary material includes the programs for Tables~\ref{tab:1}--\ref{tab:3}, statewise policy vectors, integer bounds, and the two figures in vector format. The numerical programs use only built-in Node.js modules and were run with version 24.16.0. The verification script checks the agreement of the two implementations on all 2,600 action choices, inclusion of the costs in their certified intervals, and the decomposition in \eqref{eq:23}. No external dataset is required. The observations about learned policies in Section~\ref{sec:8} come from Nguyen et~al.~\cite{nguyen2026dac}.
+
+\section*{Disclosure of Generative AI Use}
+
+OpenAI ChatGPT and Codex assisted with literature searches, mathematical derivations and proof checking, implementation of the numerical procedures, figure preparation, and drafting the Chinese and English manuscripts. The supplied programs produced the numerical results. Appendix~\ref{app:B} specifies which results have integer certificates.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\appendix
+\setcounter{equation}{0}
+\renewcommand{\theequation}{A.\arabic{equation}}
+\renewcommand{\theHequation}{A.\arabic{equation}}
+
+\section{Proof of Theorem~\ref{theorem:2}}\label{app:A}
+
+\textbf{Immediate reward gap.} Write $r_m=g_m-c_m$ and $\delta_m=r_1-r_m$. The hypothesis implies $n\ge100$. For $m\ge3$, use $g_m\le m/q_m$, \eqref{eq:1}, and $r_1\ge-1$ to obtain
+\[
+\frac{\delta_m}{m}\ge\frac{1-\omega_1-\omega_{m-1}}{q_m}-\frac1m
+\ge1-e^{-1}-e^{-2}-1/3>0.16 .
+\]
+
+For $m=2$, condition on $K=k$. Order the flipped positions of each mutant uniformly at random and pair the two lists by rank. The number of beneficial flips in either mutant is at most the number of pairs containing at least one incorrect position. Crossover can retain only a subset of the changes in the best mutant. Each pair contains an incorrect position with probability $2z-z^2$, where $z=d/n$. Thus $g_2\le2(2z-z^2)/q_2$.
+
+For $n\ge100$ we have $a_n\ge e^{-1}/(1-0.9^{10})>0.56$ and $q_2\le1-0.98^{100}<0.87$, using the monotonicity of $(1-j/n)^n$ in $n$ for fixed $j$. Substituting these estimates and $g_1\ge a_nz$ into the reward gap and minimizing the quadratic on $[0,1]$ gives
+\begin{equation}\label{eq:A.1}
+\delta_2\ge(2-4/e)/0.87-1+2(1-z)^2+0.56z>0.12 .
+\end{equation}
+
+\textbf{Continuation value.} Let $W$ be the discounted value of always using action 1. Write $T_m u(d)=r_m(d)+\gamma\mathbb E_m u(d')$ for $d>0$ and set $T_m u(0)=0$. Define $F(d)=r_1(d)/\eta$ for $d>0$ and $F(0)=0$.
+
+Temporarily extend $r_1$ to distance zero by assigning reward $-1$, as if we paid for one mutation at the optimum. Couple two strings with nested sets of incorrect positions and distances differing by $u$ by flipping the same positions in both. Each extra incorrect bit can increase progress by at most two and only when flipped, which occurs with probability $1/(nq_1)$. The difference between the extended rewards is therefore between zero and $2u/(nq_1)$.
+
+Restoring the terminal value introduces an upward jump only upon absorption. Reaching the optimum requires some mutant to flip a specified incorrect bit. Taking expectations and applying a union bound gives
+\begin{equation}\label{eq:A.2}
+-\frac{2g_m(d)}{nq_1}
+\le\eta\big(\mathbb E_m F(d')-F(d)\big)
+\le\Pr_m(d'=0)\le\min\{1,m^2/(nq_m)\}.
+\end{equation}
+
+Since $g_1\le1/q_1<1.6$ and $T_1F(d)-F(d)=\gamma(\mathbb E_1 F(d')-F(d))$, we have $\|T_1F-F\|_\infty\le5.12/(n\eta)$. The fixed point identity $W=T_1W$ and the contraction factor $\gamma$ then yield $\|W-F\|_\infty\le5.12/(n\eta^2)$. A one-step deviation to $m\ge2$ changes the value by
+\[
+\begin{aligned}
+T_mW(d)-W(d)={}&-\delta_m(d)+\gamma(\mathbb E_m F(d')-F(d))\\
+&+\gamma\mathbb E_m(W-F)(d')-(W-F)(d).
+\end{aligned}
+\]
+
+Using \eqref{eq:A.2} and $1/q_m<1.2$ gives
+\begin{equation}\label{eq:A.3}
+T_mW(d)-W(d)\le-\delta_m(d)
++\frac{\gamma}{\eta}\min\{1,1.2m^2/n\}+\frac{10.24}{n\eta^2}.
+\end{equation}
+
+For $m=2$ the last two terms sum to at most $(4.8\gamma\eta+10.24)/100\le0.1144$. For $m\ge3$, use $\min\{1,x^2\}\le x$ for $x\ge0$ and divide those terms by $m$. Their sum after division is at most $\sqrt{1.2}/10+10.24/300<0.144$. In both cases $T_mW(d)<W(d)$. Thus $W$ satisfies the optimal Bellman equation with a unique maximizing action at every positive distance.\qed
+
+\section{Certificates for the Finite Instances}\label{app:B}
+
+\subsection{Enclosing the transition probabilities and costs}\label{sec:B.1}
+
+We use the integer scale $S=10^{22}$. Integer powers and binomial coefficients give the exact numerators and denominators of the mutation-length and hypergeometric probabilities. Conditional on $(k,h)$, the probability generating function of a single crossover gain shifted by $k-h$ is
+\[
+G_{k,h}(u)=m^{-k}(m-1+u)^h(1+(m-1)u)^{k-h}.
+\]
+
+We update the numerator as $h$ increases by exact polynomial division and multiplication. Both maxima in the transition calculation require raising a cumulative probability to the power $m$. Since $m$ is a power of two, repeated squaring with outward rounding gives upper and lower bounds. Subtracting the upper bound at the previous point from the lower bound at the current point and clipping at zero gives a lower bound on the point mass.
+
+After mixing as in \eqref{eq:20} and rounding down, denote the resulting bounds by $\underline P_g$ and the missing mass by $\delta=1-\sum_g\underline P_g$. Across all transition rows used for Table~\ref{tab:2}, $\delta\le13529/S$. We round the expected generation cost in \eqref{eq:1} down to a multiple of $1/S$.
+
+\subsection{From residuals to strict optimality}\label{sec:B.2}
+
+For a candidate policy $\mu$ and a trial value vector $v$ with $v(0)=0$, define the residual for first action $m$ by
+\[
+R_m(d)=-c_m-v(d)+\sum_{g=0}^d P_m(d,g)[g+\gamma v(d-g)] .
+\]
+
+Substitution of the lower bounds incurs error at most $1/S+\delta(n+\gamma\|v\|_\infty)$. Let $r$ bound the absolute residuals of the selected actions and let $u$ be an upper bound on the signed residuals of all unselected actions, including these errors. Let $p>0$ be a lower bound on the probability of strict progress under $\mu$ at any positive distance. At most $n$ strict improvements can occur, so $\mathbb E_d^\mu\tau\le N=\lceil n/p\rceil$.
+
+Set $M=\min\{N,\lceil H\rceil\}$, with $M=N$ at $\gamma=1$. Summing the discounted residuals along the candidate policy gives $\|V_\gamma^\mu-v\|_\infty\le Mr$. Replacing both the current and the next value in the residual by their true values shows that choosing any other action once and then following $\mu$ incurs a loss of at least $-u-2Mr$.
+
+This lower bound was positive for all 16 combinations of size and discount factor. The smallest certified lower bound was 0.001417151. Thus each of the 650 positive distances across the four sizes has a unique optimal action at each of the four discount factors, for a total of 2,600 statewise decisions. At $\gamma=1$ termination under every policy follows from Lemma~\ref{lemma:1}, so summing the one-step inequalities still proves optimality. For cost, we retain the self-loop in the residual corresponding to \eqref{eq:22}, multiply the uniform residual bound by $N$, and average exactly over the initial distribution. Each resulting interval for $J_\gamma$ has width $10^{-9}$.
+
+\subsection{Scope of the certificates}\label{sec:B.3}
+
+The integer certificates cover the costs in Table~\ref{tab:2} and the action choices in Proposition~\ref{proposition:1}. Table~\ref{tab:1} and the hitting probabilities and decomposition in Table~\ref{tab:3} use double precision. All numerical values come from summation over probability distributions. No Monte Carlo estimates enter the tables.
+
+\end{document}

@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Use this citation for the replication package. The manuscript is a research draft."
+title: "Discount-optimal parameter control on OneMax — Lean proofs and replication package"
+type: software
+authors:
+  - name: "heiznf"
+repository-code: "https://github.com/heiznf/discount-optimal-ga"
+version: "1.0.0"
+keywords:
+  - OneMax
+  - evolutionary computation
+  - dynamic algorithm configuration
+  - Lean 4
+  - runtime analysis
