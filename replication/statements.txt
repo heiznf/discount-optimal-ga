@@ -1,0 +1,173 @@
+OneMax.ExactLast.proposition_one_last :
+  OneMax.ExactLast.Switch 50 8 [1, 2, 4, 8, 16, 32] ∧
+    OneMax.ExactLast.Switch 100 8 [1, 2, 4, 8, 16, 32, 64] ∧
+      OneMax.ExactLast.Switch 200 16 [1, 2, 4, 8, 16, 32, 64, 128] ∧
+        OneMax.ExactLast.Switch 300 16 [1, 2, 4, 8, 16, 32, 64, 128, 256]
+OneMax.ExactLast.reversal :
+  OneMax.ExactLast.score (OneMax.ExactLast.row 100 8) (99 / 100) <
+      OneMax.ExactLast.score (OneMax.ExactLast.row 100 1) (99 / 100) ∧
+    OneMax.ExactLast.score (OneMax.ExactLast.row 100 1) 1 < OneMax.ExactLast.score (OneMax.ExactLast.row 100 8) 1
+OneMax.ExactLast.better_sound {a b : OneMax.ExactLast.Row} {g d : ℕ} (h : OneMax.ExactLast.better a b g d = true) :
+  OneMax.ExactLast.score b (↑g / ↑d) < OneMax.ExactLast.score a (↑g / ↑d)
+OneMax.Threshold.Grid.finite_threshold.{u_1} {α : Type u_1} (G : OneMax.Threshold.Grid α) (hg : G.Gain) :
+  1 < 1 / G.R ∧
+    1 / (1 / G.R) = G.R ∧
+      (∀ (H : ℝ),
+          1 ≤ H →
+            (G.Unique (OneMax.Threshold.Grid.discount H) ↔ H < 1 / G.R) ∧
+              (G.Tie (OneMax.Threshold.Grid.discount H) ↔ H = 1 / G.R) ∧
+                (G.Beaten (OneMax.Threshold.Grid.discount H) ↔ 1 / G.R < H)) ∧
+        G.Beaten 1
+OneMax.Threshold.Grid.threshold_of_scalar_limits (G : ℕ → OneMax.Threshold.Grid ℕ) {A B a b : ℝ} (hA : 0 < A)
+  (hB : 0 < B) (ha : 0 < a) (hab : a ≤ b)
+  (cover :
+    ∀ᶠ (n : ℕ) in Filter.atTop,
+      ∃ m ∈ (G n).A, a ≤ OneMax.Threshold.Grid.scale n m ∧ OneMax.Threshold.Grid.scale n m ≤ b)
+  (bounds :
+    ∀ᶠ (n : ℕ) in Filter.atTop,
+      (G n).b ≤ 1 / 2 ∧ ∀ m ∈ (G n).A, 0 < m ∧ ↑m ≤ (G n).c m ∧ (G n).s m ≤ 2 * OneMax.Threshold.Grid.scale n m ^ 2)
+  (limits :
+    ∀ (N I : ℕ → ℕ) (x : ℝ),
+      Filter.Tendsto N Filter.atTop Filter.atTop →
+        (∀ (j : ℕ), I j ∈ (G (N j)).A) →
+          0 < x →
+            Filter.Tendsto (fun j => OneMax.Threshold.Grid.scale (N j) (I j)) Filter.atTop (nhds x) →
+              Filter.Tendsto (fun j => (G (N j)).s (I j)) Filter.atTop (nhds (B * (1 - Real.exp (-x ^ 2)))) ∧
+                Filter.Tendsto (fun j => (G (N j)).c (I j) / √↑(N j)) Filter.atTop (nhds (A * x)) ∧
+                  Filter.Tendsto (fun j => (G (N j)).b) Filter.atTop (nhds 0) ∧
+                    Filter.Tendsto (fun j => (G (N j)).c (I j) * (G (N j)).b) Filter.atTop (nhds 0)) :
+  (∀ᶠ (n : ℕ) in Filter.atTop, (G n).Gain ∧ ∃! H, 1 ≤ H ∧ (G n).Tie (OneMax.Threshold.Grid.discount H)) ∧
+    Filter.Tendsto
+      (fun n =>
+        1 / (G n).R / √↑n -
+          1 / (B / A * (G n).A.sup' ⋯ fun m => OneMax.Threshold.Grid.psi (OneMax.Threshold.Grid.scale n m)))
+      Filter.atTop (nhds 0)
+OneMax.Psi.dyadic_nonconvergence {G : ℕ → OneMax.Threshold.Grid ℕ} (h : OneMax.Psi.Dyadic G) {k : ℝ} (hk : 0 < k)
+  (u : ℕ → ℝ) (he : Filter.Tendsto (fun n => u n - OneMax.Psi.target G k n) Filter.atTop (nhds 0)) :
+  Filter.Tendsto (fun j => u (4 ^ j)) Filter.atTop (nhds (1 / (k * OneMax.Threshold.Grid.psi 1))) ∧
+    Filter.Tendsto (fun j => u (2 * 4 ^ j)) Filter.atTop (nhds (1 / (k * OneMax.Threshold.Grid.psi √2))) ∧
+      ¬∃ L, Filter.Tendsto u Filter.atTop (nhds L)
+OneMax.Moments.lemma_one_upper.{u_1} {Ω : Type u_1} {s : Finset Ω} {p Δ : Ω → ℝ} {m : ℕ} {z q c κ : ℝ}
+  (Y : Ω → Fin m → ℝ) (hm : 1 ≤ m) (hc : ↑m ≤ c) (hq : 1 / 2 ≤ q) (hz : 0 ≤ z) (hz1 : z ≤ 1) (hk : 0 ≤ κ) (hk1 : κ ≤ 1)
+  (hp : ∀ w ∈ s, 0 ≤ p w) (norm : ∑ w ∈ s, p w = 1) (hd : ∀ w ∈ s, 0 ≤ Δ w) (hit : ∀ w ∈ s, ∃ i, Δ w ≤ Y w i)
+  (mean : ∀ (i : Fin m), ∑ w ∈ s, p w * Y w i = ↑m * z)
+  (factorial : ∀ (i : Fin m), ∑ w ∈ s, p w * (Y w i * (Y w i - 1)) ≤ (↑m * z) ^ 2)
+  (unit :
+    m = 1 →
+      ∃ I a i,
+        ∑ w ∈ s, p w * I w = q * (a * z) ∧ |a - κ| ≤ 2 * z ∧ ∀ w ∈ s, I w ≤ Δ w ∧ Δ w ≤ I w + Y w i * (Y w i - 1)) :
+  have b := (c - 1) * √z;
+  have G := (∑ w ∈ s, p w * Δ w) / q;
+  G ≤ 4 * c * √z ∧ (∑ w ∈ s, p w * Δ w ^ 2) / q ≤ 32 * (z + b ^ 2) ∧ |G - κ * z| ≤ 8 * (z ^ 2 + b)
+OneMax.Bellman.Model.extra_cost.{u_1} {A : Type u_1} (M : OneMax.Bellman.Model A) (μ : ℕ → A) {V : ℕ → ℝ} {γ H : ℝ}
+  (hz : V 0 = 0) (hv : ∀ (k : ℕ), 0 < k → k ≤ M.n → V k = ↑k - M.next μ Nat.cast k - M.cost k (μ k) + γ * M.next μ V k)
+  (hl : ∀ k ≤ M.n, -H ≤ V k) (hγ : γ ≤ 1) (hh : (1 - γ) * H = 1) {d : ℕ} (hn : d ≤ M.n) :
+  M.total μ (fun k => M.cost k (μ k) - 1) d ≤ ↑d + H
+OneMax.Bellman.Model.excess_from_gain.{u_1} {A : Type u_1} (M : OneMax.Bellman.Model A) {π μ α : ℕ → A} {J K V : ℕ → ℝ}
+  {γ a b : ℝ} (hγ : 0 ≤ γ) (hg : γ ≤ 1) (ha : 0 < a) (hb : 0 < b) (hV : V 0 = 0) (hJ : M.Evaluates π J)
+  (hK : M.Evaluates μ K) (nonneg : ∀ (k : ℕ), 0 < k → k ≤ M.n → 0 ≤ M.cost k (π k))
+  (gain : ∀ (ν : ℕ → A) (k : ℕ), 0 < k → k ≤ M.n → a * (↑k / ↑M.n) ≤ ↑k - M.next ν Nat.cast k)
+  (covered : ∀ (k : ℕ), 0 < k → k ≤ M.n → b * M.cost k (α k) * √(↑k / ↑M.n) ≤ ↑k - M.next α Nat.cast k)
+  (eqπ : ∀ (k : ℕ), 0 < k → k ≤ M.n → V k = ↑k - M.next π Nat.cast k - M.cost k (π k) + γ * M.next π V k)
+  (bell : ∀ (ν : ℕ → A) (k : ℕ), 0 < k → k ≤ M.n → ↑k - M.next ν Nat.cast k - M.cost k (ν k) + γ * M.next ν V k ≤ V k)
+  (d : ℕ) : d ≤ M.n → J d - K d ≤ (1 + 2 / b) * (1 - γ) * (2 * ↑M.n / a) * √(↑M.n * ↑d)
+OneMax.Drift.expansion_from_occupations.{u_1, u_2} {n D H : ℝ} {r : ℕ → ℝ} {N : ℕ} {ι : Type u_1} {υ : Type u_2}
+  (S : ℕ → Finset ι) (Y : Finset υ) (p g : ι → υ → ℝ) (w d e : ι → ℝ) (h : OneMax.Drift.Blocks n D H r N)
+  {a A κ C J start Lend : ℝ} (ha : 0 < a) (hA : 0 ≤ A) (hk : 0 < κ) (hw : ∀ (j : ι), 0 ≤ w j) (he : ∀ (j : ι), 0 ≤ e j)
+  (heH : ∀ (j : ι), e j ≤ 14 * H) (hp : ∀ (j : ι), ∀ y ∈ Y, 0 ≤ p j y)
+  (hg : ∀ (j : ι), ∀ y ∈ Y, 0 ≤ g j y ∧ g j y ≤ d j)
+  (bounds : ∀ i ∈ Finset.range N, ∀ j ∈ S i, r i / 2 ≤ d j ∧ d j ≤ r i)
+  (lower : ∀ (j : ι), a * (d j / n) ≤ ∑ y ∈ Y, p j y * g j y)
+  (first : ∀ (j : ι), |∑ y ∈ Y, p j y * g j y - κ * (d j / n)| ≤ A * ((d j / n) ^ 2 + e j * √(d j / n)))
+  (second : ∀ (j : ι), ∑ y ∈ Y, p j y * g j y ^ 2 ≤ A * (d j / n + (e j * √(d j / n)) ^ 2))
+  (spent : ∀ i ∈ Finset.range N, ∑ j ∈ S i, w j * ∑ y ∈ Y, p j y * g j y ≤ r i)
+  (budget : ∀ i ∈ Finset.range N, ∑ j ∈ S i, w j * e j ≤ r i + H)
+  (tel :
+    ∑ i ∈ Finset.range N,
+        ∑ j ∈ S i, w j * ∑ y ∈ Y, p j y * (Real.log (1 + d j / D) - Real.log (1 + (d j - g j y) / D)) =
+      Real.log (1 + start / D) - Lend)
+  (terminal : |Lend| ≤ Real.log 2) (cost : |J - ∑ i ∈ Finset.range N, ∑ j ∈ S i, w j| ≤ C * n) :
+  |J - κ⁻¹ * n * Real.log (1 + start / D)| ≤
+    (C + κ⁻¹ * ((A * (5 + 4 * 42) + κ) * (2 * 9 * (2 / a) + 20) + Real.log 2)) * n
+OneMax.Average.uniform_average (n : ℕ) {D c C : ℝ} (J : ℝ → ℝ) (hn : 0 < n) (hD : 1 ≤ D) (hDn : D ≤ ↑n) (hc : 0 ≤ c)
+  (state : ∀ j ≤ n, |J ↑j - c * ↑n * Real.log (1 + ↑j / D)| ≤ C * ↑n) :
+  |OneMax.Average.fair n J - c * ↑n * Real.log (↑n / D)| ≤ (C + 7 * c) * ↑n
+OneMax.Horizon.linear_iff {J q : ℕ → ℝ} {c B a : ℝ} (hc : 0 < c) (ha : 0 < a)
+  (lower : ∀ᶠ (n : ℕ) in Filter.atTop, a * ↑n ≤ J n) (hq : ∀ᶠ (n : ℕ) in Filter.atTop, 0 ≤ q n)
+  (expansion : ∀ᶠ (n : ℕ) in Filter.atTop, |J n - c * ↑n * Real.log (OneMax.Horizon.ratio (↑n) (q n))| ≤ B * ↑n) :
+  OneMax.Horizon.LinearCost J ↔ OneMax.Horizon.LongHorizon q
+OneMax.Horizon.relative_limit {J opt q : ℕ → ℝ} {a C : ℝ} (ha : 0 < a)
+  (hopt : ∀ᶠ (n : ℕ) in Filter.atTop, a * ↑n ≤ opt n)
+  (he : ∀ᶠ (n : ℕ) in Filter.atTop, 0 ≤ J n - opt n ∧ J n - opt n ≤ C * ↑n * q n)
+  (hlim : Filter.Tendsto q Filter.atTop (nhds 0)) : Filter.Tendsto (fun n => J n / opt n) Filter.atTop (nhds 1)
+structure OneMax.SmallAction.Inputs {S : Type} [Fintype S] [DecidableEq S] {A : Type} (n : ℝ)
+  (P : A → S → OneMax.SmallAction.Row S) (r : A → S → ℝ) (d : S → ℝ) (t : S) (base : A) : Prop
+number of parameters: 10
+fields:
+  OneMax.SmallAction.Inputs.terminal : ∀ (a : A), r a t = 0
+  OneMax.SmallAction.Inputs.absorbing : ∀ (a : A) (j : S), 0 < (P a t).p j → j = t
+  OneMax.SmallAction.Inputs.jump : ∀ (a : A) (i j : S),
+      0 < (P a i).p j → r base j - r base i ≤ OneMax.SmallAction.hit t i j
+  OneMax.SmallAction.Inputs.coupling : ∀ (i j : S), 0 < (P base i).p j → -3.2 * (d i - d j) ≤ n * (r base j - r base i)
+  OneMax.SmallAction.Inputs.progress : ∀ (i : S), (OneMax.SmallAction.avg (P base i) fun j => d i - d j) ≤ 1.6
+  OneMax.SmallAction.Inputs.prob : ∀ (i : S), n * OneMax.SmallAction.avg (P base i) (OneMax.SmallAction.hit t i) ≤ 1.6
+  OneMax.SmallAction.Inputs.others : ∀ (a : A) (i : S),
+      a ≠ base →
+        i ≠ t →
+          ∃ m,
+            OneMax.SmallAction.alternative m (r base i) (r a i) ∧
+              n * OneMax.SmallAction.avg (P a i) (OneMax.SmallAction.hit t i) ≤ 1.2 * m ^ 2
+constructor:
+  OneMax.SmallAction.Inputs.mk {S : Type} [Fintype S] [DecidableEq S] {A : Type} {n : ℝ}
+    {P : A → S → OneMax.SmallAction.Row S} {r : A → S → ℝ} {d : S → ℝ} {t : S} {base : A}
+    (terminal : ∀ (a : A), r a t = 0) (absorbing : ∀ (a : A) (j : S), 0 < (P a t).p j → j = t)
+    (jump : ∀ (a : A) (i j : S), 0 < (P a i).p j → r base j - r base i ≤ OneMax.SmallAction.hit t i j)
+    (coupling : ∀ (i j : S), 0 < (P base i).p j → -3.2 * (d i - d j) ≤ n * (r base j - r base i))
+    (progress : ∀ (i : S), (OneMax.SmallAction.avg (P base i) fun j => d i - d j) ≤ 1.6)
+    (prob : ∀ (i : S), n * OneMax.SmallAction.avg (P base i) (OneMax.SmallAction.hit t i) ≤ 1.6)
+    (others :
+      ∀ (a : A) (i : S),
+        a ≠ base →
+          i ≠ t →
+            ∃ m,
+              OneMax.SmallAction.alternative m (r base i) (r a i) ∧
+                n * OneMax.SmallAction.avg (P a i) (OneMax.SmallAction.hit t i) ≤ 1.2 * m ^ 2) :
+    OneMax.SmallAction.Inputs n P r d t base
+OneMax.SmallAction.strict_optimality {S : Type} [Fintype S] [DecidableEq S] {A : Type} {n γ : ℝ}
+  {P : A → S → OneMax.SmallAction.Row S} {r : A → S → ℝ} {d : S → ℝ} {t : S} {base : A}
+  (model : OneMax.SmallAction.Inputs n P r d t base) (hγ : 0 ≤ γ) (hγ' : γ < 1) (scale : 100 ≤ n * (1 - γ) ^ 2)
+  (W : S → ℝ) (fixed : ∀ (i : S), W i = r base i + γ * OneMax.SmallAction.avg (P base i) W) (a : A) (i : S) :
+  a ≠ base → i ≠ t → r a i + γ * OneMax.SmallAction.avg (P a i) W < W i
+OneMax.SmallAction.policy_comparison {S : Type} [Fintype S] [DecidableEq S] {A : Type} {n γ : ℝ}
+  {P : A → S → OneMax.SmallAction.Row S} {r : A → S → ℝ} {d : S → ℝ} {t : S} {base : A}
+  (model : OneMax.SmallAction.Inputs n P r d t base) (hγ : 0 ≤ γ) (hγ' : γ < 1) (scale : 100 ≤ n * (1 - γ) ^ 2)
+  (W : S → ℝ) (fixed : ∀ (i : S), W i = r base i + γ * OneMax.SmallAction.avg (P base i) W) (π : S → A) (V : S → ℝ)
+  (eval : ∀ (i : S), V i = r (π i) i + γ * OneMax.SmallAction.avg (P (π i) i) V) :
+  (∀ (i : S), V i ≤ W i) ∧ ∀ (i : S), π i ≠ base → i ≠ t → V i < W i
+OneMax.Bellman.eliminateLoop.{u_1} {A : Type u_1} {γ v : ℝ} (num loop : A → ℝ) (hγ : 0 ≤ γ) (h1 : γ ≤ 1)
+  (hL : ∀ (a : A), loop a < 1) :
+  OneMax.Bellman.OptimalAt γ num loop v ↔ IsGreatest (Set.range fun a => num a / (1 - γ + γ * (1 - loop a))) v
+OneMax.Bellman.Model.singleSwitchMean.{u_1} {A : Type u_1} (M : OneMax.Bellman.Model A) {μ ν : ℕ → A} {J K p : ℕ → ℝ}
+  (hJ : M.Evaluates μ J) (hK : M.Evaluates ν K) (hp : M.HitsOne μ p) (hs : ∀ (d : ℕ), 1 < d → d ≤ M.n → μ d = ν d)
+  (w : ℕ → ℝ) : M.mean w J - M.mean w K = M.mean w p * (J 1 - K 1)
+OneMax.Bellman.Model.performance_difference.{u_1} {A : Type u_1} (M : OneMax.Bellman.Model A) (μ : ℕ → A) {V : ℕ → ℝ}
+  (hz : V 0 = 0) {d : ℕ} (hn : d ≤ M.n) (opt : ℝ) :
+  M.total μ (fun k => M.cost k (μ k)) d - opt = V d - opt + M.total μ (fun k => M.cost k (μ k) + M.next μ V k - V k) d
+OneMax.Certificate.certify.{u_1} {A : Type u_1} (M : OneMax.Bellman.Model A) {γ p L ρ u : ℝ} {R : ℕ → A → ℝ} {μ : ℕ → A}
+  {v : ℕ → ℝ} (hg : 0 ≤ γ) (hg1 : γ ≤ 1) (hp : 0 < p) (hL : 0 ≤ L) (hr : 0 ≤ ρ)
+  (progress : ∀ (d : ℕ), 0 < d → d ≤ M.n → p ≤ M.s d (μ d)) (cap : ↑M.n ≤ L * p ∨ 1 ≤ (1 - γ) * L) (hv : v 0 = 0)
+  (chosen : ∀ (d : ℕ), 0 < d → d ≤ M.n → |OneMax.Certificate.residual M γ R v d (μ d)| ≤ ρ)
+  (other : ∀ (d : ℕ), 0 < d → d ≤ M.n → ∀ (a : A), a ≠ μ d → OneMax.Certificate.residual M γ R v d a ≤ u)
+  (margin : 0 < -u - 2 * L * ρ) :
+  ∃ V,
+    OneMax.Certificate.Exact M γ R μ V ∧
+      (∀ (d : ℕ), 0 < d → d ≤ M.n → ∀ (a : A), a ≠ μ d → -u - 2 * L * ρ ≤ -OneMax.Certificate.residual M γ R V d a) ∧
+        ∀ (π : ℕ → A) (W : ℕ → ℝ),
+          OneMax.Certificate.Exact M γ R π W →
+            (∀ d ≤ M.n, W d ≤ V d) ∧ ∀ (d : ℕ), 0 < d → d ≤ M.n → π d ≠ μ d → W d < V d
+OneMax.Certificate.cost_enclosure.{u_1} {A : Type u_1} (M : OneMax.Bellman.Model A) {p L ρ : ℝ} {μ : ℕ → A}
+  {J j w : ℕ → ℝ} (hp : 0 < p) (hL : 0 ≤ L) (hr : 0 ≤ ρ) (progress : ∀ (d : ℕ), 0 < d → d ≤ M.n → p ≤ M.s d (μ d))
+  (cap : ↑M.n ≤ L * p) (hJ : M.Evaluates μ J) (hj : j 0 = 0)
+  (chosen : ∀ (d : ℕ), 0 < d → d ≤ M.n → |OneMax.Certificate.residual M 1 M.cost j d (μ d)| ≤ ρ)
+  (nonneg : ∀ d ≤ M.n, 0 ≤ w d) (total : ∑ d ∈ Finset.range (M.n + 1), w d = 1) : |M.mean w J - M.mean w j| ≤ L * ρ
+OneMax.FiniteData.archivedChecks : OneMax.FiniteData.rows.all OneMax.FiniteData.check = true
